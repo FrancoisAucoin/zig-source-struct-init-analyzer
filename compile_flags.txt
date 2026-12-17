@@ -1,0 +1,6 @@
+-std=c23
+-Wall
+-Wextra
+-Werror
+-pedantic
+-I./dist/native/include

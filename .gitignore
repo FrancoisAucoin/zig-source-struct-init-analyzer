@@ -1,0 +1,13 @@
+.DS_Store
+out/
+dist/
+tmp/
+.vscode
+.btasks
+
+.zig-cache/
+zig-out/
+zig-pkg/
+
+*.o
+*.obj
