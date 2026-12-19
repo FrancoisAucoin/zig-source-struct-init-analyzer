@@ -26,7 +26,17 @@
 // Some of the checks performed herein technically wouldn't be required but are still presented
 // for added emphasis.
 
+static void test_non_empty();
+static void test_empty();
+
 int main()
+{
+    test_non_empty();
+    test_empty();
+    return 0;
+}
+
+static void test_non_empty()
 {
     const char *zon_source = ".{ .value = 1 }";
     const size_t n = strlen(zon_source);
@@ -74,6 +84,26 @@ int main()
 
     zssia_free(out, out_len);
     zssia_free(null_terminated_out, out_len + 1);
+}
 
-    return 0;
+static void test_empty()
+{
+    const char *zon_source = "";
+    const size_t n = strlen(zon_source);
+
+    size_t out_len = 0;
+    char *out = nullptr;
+    out = zssia_extract_symbols_from_source_as_json(zon_source, n + 1, &out_len);
+    if (out != nullptr)
+    {
+        fprintf(stderr, "ERROR: expected 'nullptr'\n");
+        exit(EXIT_FAILURE);
+    }
+    if (out_len != 0)
+    {
+        fprintf(stderr, "ERROR: expected 'out_len = 0' but got out_len = %zu\n", out_len);
+        exit(EXIT_FAILURE);
+    }
+
+    zssia_free(out, out_len); // no-op
 }

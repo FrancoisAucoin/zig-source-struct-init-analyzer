@@ -44,8 +44,12 @@ const handleRequest = (text) => {
     const view = new DataView(mod.HEAPU8.buffer, outLen, INDEX_SIZE);
     const outputLength = view.getUint32(0, true);
 
-    const outputView = mod.HEAPU8.subarray(outPtr, outPtr + outputLength);
-    const outputText = new TextDecoder().decode(outputView);
+    let outputText = "[]";
+
+    if (outputLength > 0) {
+        const outputView = mod.HEAPU8.subarray(outPtr, outPtr + outputLength);
+        outputText = new TextDecoder().decode(outputView);
+    }
 
     mod._zssia_free(inPtr, inLen);
     mod._zssia_free(outLen, INDEX_SIZE);

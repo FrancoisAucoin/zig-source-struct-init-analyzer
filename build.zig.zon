@@ -13,7 +13,7 @@
 
 .{
     .name = .zig_source_struct_init_analyzer,
-    .version = "0.17.0",
+    .version = "0.17.1",
     .fingerprint = 0x38e236b0f0b994a8,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{},
