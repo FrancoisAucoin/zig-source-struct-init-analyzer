@@ -43,4 +43,9 @@ interface SymbolInfo {
      * used by the "client program" to reconstruct the tree.
      */
     parent_offset?: number;
+    /**
+     * Whether the symbol corresponds to a variable declaration that is a direct parent of
+     * a structure initialization field (or an array of such a structure initialization).
+     */
+    is_var_decl: boolean;
 }

@@ -29,7 +29,7 @@
 static void test_non_empty();
 static void test_empty();
 
-int main()
+int run_test()
 {
     test_non_empty();
     test_empty();
@@ -41,7 +41,7 @@ static void test_non_empty()
     const char *zon_source = ".{ .value = 1 }";
     const size_t n = strlen(zon_source);
 
-    const char *expected_output = "[{\"field\":\"value\",\"offset_start\":3,\"offset_end\":13}]";
+    const char *expected_output = "[{\"field\":\"value\",\"offset_start\":3,\"offset_end\":13,\"is_var_decl\":false}]";
     const size_t n_expected = strlen(expected_output);
 
     size_t out_len = 0;

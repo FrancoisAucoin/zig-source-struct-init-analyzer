@@ -1,3 +1,10 @@
+# 0.17.2
+
+* Wrapped the C tests inside a Zig test file to enable proper filtering.
+* Added support for variable declaration symbols when the assignment is a structure initialization or an array initialization.
+* Extended `Symbol` structure with `is_var_decl: bool`, which can be used to communicate whether the symbol is a variable declaration.
+* Updated [./README.md](./README.md) to reflect the main changes.
+
 # 0.17.1
 
 * Added zero-length checks to exported functions in [src/c_api.zig](src/c_api.zig).

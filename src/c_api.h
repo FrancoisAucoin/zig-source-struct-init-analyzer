@@ -45,6 +45,9 @@
 //     offset_end: number;
 //     // The symbol's parent start offset, if any.
 //     parent_offset?: number;
+//     // Whether the symbol corresponds to a variable declaration that's a direct parent of
+//     // a structure initialization field (or an array of such a structure initialization).
+//     is_var_decl: boolean;
 // }
 // ```
 char *zssia_extract_symbols_from_source_as_json(const char *in_data, size_t in_len, size_t *out_len);

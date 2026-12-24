@@ -193,24 +193,18 @@ pub fn build(b: *std.Build) void {
         });
         b.installArtifact(c_exe);
 
-        // C test
-        const c_test_mod = b.createModule(.{
+        // C tests
+        const c_tests_mod = b.createModule(.{
+            .root_source_file = b.path("src/tests/c_tests.zig"),
             .link_libc = true,
             .target = target,
             .optimize = optimize,
         });
-        c_test_mod.addCSourceFile(.{
+        c_tests_mod.addCSourceFile(.{
             .file = b.path("src/tests/test_1.c"),
             .flags = C_COMPILE_FLAGS,
         });
-        c_test_mod.linkLibrary(lib);
-
-        const c_test_exe = b.addExecutable(.{
-            .name = "c_test",
-            .root_module = c_test_mod,
-        });
-
-        const run_c_test_exe = b.addRunArtifact(c_test_exe);
+        c_tests_mod.linkLibrary(lib);
 
         // Check steps
         {
@@ -291,7 +285,12 @@ pub fn build(b: *std.Build) void {
             const run_lib_test = b.addRunArtifact(lib_test);
             run_tests.dependOn(&run_lib_test.step);
 
-            run_tests.dependOn(&run_c_test_exe.step);
+            const c_tests = b.addTest(.{
+                .root_module = c_tests_mod,
+                .filters = if (test_filter) |f| &.{f} else &.{},
+            });
+            const run_c_tests = b.addRunArtifact(c_tests);
+            run_tests.dependOn(&run_c_tests.step);
         }
     }
 }
