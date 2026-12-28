@@ -80,7 +80,7 @@ pub const Symbol = struct {
         ,
             .{
                 @typeName(@TypeOf(self)),
-                self.field,
+                if (self.field.len == 0) "[empty]" else self.field,
                 self.offset_start,
                 self.offset_end,
                 self.parent_offset,
@@ -313,14 +313,30 @@ test extractSymbolsFromSourceAsJSON {
     try std.testing.expectEqual(false, symbols[1].is_var_decl);
 }
 
-fn isNodeFullStructInitOrFullArrayInit(ast: *Ast, node: Ast.Node.Index) bool {
-    var buffer: [2]Ast.Node.Index = undefined;
-    if (ast.fullStructInit(&buffer, node)) |_| {
-        return true;
-    } else if (ast.fullArrayInit(&buffer, node)) |_| {
-        return true;
+fn checkIfNodeIsFullStructInitOrFullArrayInit(ast: *Ast, node: Ast.Node.Index) struct {
+    success: bool,
+    node: ?Ast.Node.Index = null,
+} {
+    var init = node;
+    while (true) {
+        switch (ast.nodeTag(init)) {
+            .address_of => {
+                init = ast.nodeData(init).node;
+            },
+            .grouped_expression => {
+                init = ast.nodeData(init).node_and_token.@"0";
+            },
+            else => break,
+        }
     }
-    return false;
+    const out_node = if (init == node) null else init;
+    var buffer: [2]Ast.Node.Index = undefined;
+    if (ast.fullStructInit(&buffer, init)) |_| {
+        return .{ .success = true, .node = out_node };
+    } else if (ast.fullArrayInit(&buffer, init)) |_| {
+        return .{ .success = true, .node = out_node };
+    }
+    return .{ .success = false };
 }
 
 /// Extracts the symbols from Zig (or Zon) source code and returns
@@ -349,7 +365,8 @@ pub fn extractSymbolsFromSource(allocator: std.mem.Allocator, source: [:0]const 
 
         if (ast.fullVarDecl(node)) |var_decl| {
             if (var_decl.ast.init_node.unwrap()) |init_node_index| {
-                if (isNodeFullStructInitOrFullArrayInit(&ast, init_node_index)) {
+                const result = checkIfNodeIsFullStructInitOrFullArrayInit(&ast, init_node_index);
+                if (result.success) {
                     const last_token = ast.lastToken(node);
                     const offset_end = ast.tokenStart(last_token) + ast.tokenSlice(last_token).len;
                     const offset_start = ast.tokenStart(var_decl.firstToken());
@@ -370,10 +387,12 @@ pub fn extractSymbolsFromSource(allocator: std.mem.Allocator, source: [:0]const 
                         symbol,
                     );
 
+                    const real_init_node_index = if (result.node) |n| n else init_node_index;
+
                     try extractSymbols(
                         allocator,
                         &ast,
-                        init_node_index,
+                        real_init_node_index,
                         &symbol_list,
                         offset_start,
                     );
@@ -455,35 +474,39 @@ test extractSymbolsFromSource {
         // }
     }
     { // Zig Source
-        const source =
-            \\const std = @import("std");
-            \\
-            \\const MyType = struct { value: u8, text: []const u8 };
-            \\
-            \\test "some test block" {
-            \\    const my_instance: MyType = .{ .value = 0x11, .text = "hello" };
-            \\    _ = my_instance;
-            \\}
+        const source_1 =
+            \\ const my_instance: MyType = &.{ .value = 0x11, .text = "hello" };
         ;
-        const symbols = try extractSymbolsFromSource(allocator, source);
-        defer Symbol.destroySlice(allocator, symbols);
+        const source_2 =
+            \\ const my_instance: *const MyType = &.{ .value = 0x11, .text = "hello" };
+        ;
+        const source_3 =
+            \\ const my_instance: MyType = (.{ .value = 0x11, .text = "hello" });
+        ;
 
-        try std.testing.expectEqual(3, symbols.len);
+        const sources = [_][:0]const u8{ source_1, source_2, source_3 };
 
-        try std.testing.expectEqualStrings("my_instance", symbols[0].field);
-        try std.testing.expectEqual(null, symbols[0].parent_offset);
-        try std.testing.expectEqual(true, symbols[0].is_var_decl);
+        for (sources) |source| {
+            const symbols = try extractSymbolsFromSource(allocator, source);
+            defer Symbol.destroySlice(allocator, symbols);
 
-        try std.testing.expectEqualStrings("value", symbols[1].field);
-        try std.testing.expectEqual(symbols[0].offset_start, symbols[1].parent_offset);
-        try std.testing.expectEqual(false, symbols[1].is_var_decl);
+            try std.testing.expectEqual(3, symbols.len);
 
-        try std.testing.expectEqualStrings("text", symbols[2].field);
-        try std.testing.expectEqual(symbols[0].offset_start, symbols[2].parent_offset);
-        try std.testing.expectEqual(false, symbols[2].is_var_decl);
+            try std.testing.expectEqualStrings("my_instance", symbols[0].field);
+            try std.testing.expectEqual(null, symbols[0].parent_offset);
+            try std.testing.expectEqual(true, symbols[0].is_var_decl);
 
-        // for (symbols) |s| {
-        //     std.debug.print("\n{f}\n", .{s});
-        // }
+            try std.testing.expectEqualStrings("value", symbols[1].field);
+            try std.testing.expectEqual(symbols[0].offset_start, symbols[1].parent_offset);
+            try std.testing.expectEqual(false, symbols[1].is_var_decl);
+
+            try std.testing.expectEqualStrings("text", symbols[2].field);
+            try std.testing.expectEqual(symbols[0].offset_start, symbols[2].parent_offset);
+            try std.testing.expectEqual(false, symbols[2].is_var_decl);
+
+            // for (symbols) |s| {
+            //     std.debug.print("\n{f}\n", .{s});
+            // }
+        }
     }
 }

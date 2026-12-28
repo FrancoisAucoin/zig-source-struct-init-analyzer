@@ -1,3 +1,8 @@
+# 0.17.3
+
+* Improved variable declaration symbols for cases like `const instance: *const MyType = &.{ .value = 1 };` and `const instance: MyType = (.{ .value = 1 });`, which previously were not supported (i.e., cases where the assignment is not direct, but preceded by an `&` token or wrapped inside parentheses, respectively).
+* Updated [./README.md](./README.md) to reflect the main changes.
+
 # 0.17.2
 
 * Wrapped the C tests inside a Zig test file to enable proper filtering.
